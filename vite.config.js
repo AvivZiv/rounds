@@ -19,6 +19,17 @@ function devTreeGenerator() {
     name: 'rounds-dev-tree',
     apply: 'serve',
     configureServer(server) {
+      server.middlewares.use('/__quiz', async (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        res.setHeader('Content-Type', 'application/json');
+        try {
+          const { generateQuiz } = await import('./tools/quiz-gen.mjs');
+          const { item, nodes } = JSON.parse(body);
+          res.end(JSON.stringify(await generateQuiz(item, nodes)));
+        } catch (e) { res.statusCode = 500; res.end(JSON.stringify({ error: e.message })); }
+      });
       server.middlewares.use('/__tree', async (req, res) => {
         if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
         let body = '';

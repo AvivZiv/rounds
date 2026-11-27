@@ -219,6 +219,24 @@ export const local = {
     }
     return m;
   },
+  // ---- quizzes (local mode): built by the dev server's /__quiz endpoint, which runs Claude Code on this machine.
+  async createQuiz(itemId) {
+    const row = await put('lessons', withMeta({ item_id: itemId, depth: `quiz:${Date.now()}`, content: { status: 'pending', created_at: now() }, built_at: now() }));
+    (async () => {
+      const item = await get('items', itemId);
+      const nodes = await byIndex('tree_nodes', 'item_id', itemId);
+      try {
+        const res = await fetch('/__quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: { topic: item.title, note: item.note }, nodes }) });
+        const q = await res.json();
+        if (!res.ok) throw new Error(q.error || res.statusText);
+        await put('lessons', { ...row, content: { ...row.content, status: 'ready', ...q, ready_at: now(), progress: { i: 0, answers: [] } } });
+      } catch (e) { await put('lessons', { ...row, content: { ...row.content, status: 'error', error: e.message } }); }
+    })();
+    return row;
+  },
+  async latestQuiz(itemId) { return (await byIndex('lessons', 'item_id', itemId)).filter((l) => l.depth.startsWith('quiz:')).sort((a, b) => b.depth.localeCompare(a.depth))[0] || null; },
+  async getQuiz(id) { return get('lessons', id); },
+  async saveQuiz(id, content) { const r = await get('lessons', id); if (r) await put('lessons', { ...r, content }); },
   async markVisited(nodeId, count) { const n = await get('tree_nodes', nodeId); if (n) await put('tree_nodes', { ...n, visited_at: now(), visit_count: count }); },
   async setMark(nodeId, style) {
     const existing = (await byIndex('node_marks', 'node_id', nodeId))[0];

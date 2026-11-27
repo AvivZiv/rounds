@@ -49,6 +49,22 @@ if (cmd === 'show') {
   console.log(`(${mine.length} nodes)`);
 }
 
+if (cmd === 'quiz') {
+  // node tools/tree-admin.mjs quiz "part of the title" — queue a quiz and wait for the generator to write it
+  const q = (process.argv[3] || '').toLowerCase();
+  const it = items.find((i) => q && i.title.toLowerCase().includes(q));
+  if (!it) { console.error('no matching item'); process.exit(1); }
+  const row = check(await sb.from('lessons').insert({ item_id: it.id, depth: `quiz:${Date.now()}`, content: { status: 'pending', created_at: new Date().toISOString() } }).select().single());
+  console.log(`queued quiz for "${it.title}"`);
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const c = check(await sb.from('lessons').select('content').eq('id', row.id).single()).content;
+    if (c.status === 'ready') { console.log(`ready: ${c.questions.length} questions from ${c.basedOn} notes; case: ${c.case ? c.case.age + '-year-old ' + c.case.sex : 'none'}`); process.exit(0); }
+    if (c.status === 'error') { console.log('error:', c.error); process.exit(1); }
+  }
+  console.log('still pending after 3 minutes — is the generator running?');
+}
+
 if (cmd === 'rebuild') {
   // node tools/tree-admin.mjs rebuild "part of the title" — deletes that item's tree; the generator rebuilds it.
   const q = (process.argv[3] || '').toLowerCase();

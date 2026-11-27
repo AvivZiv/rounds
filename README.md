@@ -9,6 +9,7 @@ Capture what comes up on rounds in a few seconds, then learn it as a **knowledge
 - **Database:** run `supabase/migrations/002_tree.sql` after `001_init.sql`.
 - **Model:** `claude-sonnet-5-5` by default (same node quality as Opus in testing, three times faster); set `ROUNDS_MODEL` in `.env.local` to change it.
 - In local mode (no Supabase) the dev server builds trees itself via `/__tree`.
+- **Quiz** (item page → Quiz): a case-based multiple-choice quiz built only from the sections you have read (visited nodes plus the children shown on them). Every answer is checked against the exact sentence in its source node; after answering you can open that section over the quiz and come straight back. Quizzes are stored in the `lessons` table (`depth = 'quiz:<time>'`), written by the same laptop generator; no extra SQL needed. Dry run: `node tools/quiz-test.mjs "<topic>"`.
 - The verbatim lesson builder from v1 is still there ("From your books" on an item) but no longer runs in the background.
 
 

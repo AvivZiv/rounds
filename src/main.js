@@ -10,6 +10,7 @@ import { renderLibrary } from './views/library.js';
 import { renderSettings } from './views/settings.js';
 import { renderReader, leaveReader } from './views/reader.js';
 import { renderTree, leaveTree } from './views/tree.js';
+import { renderQuiz, leaveQuiz } from './views/quiz.js';
 
 const app = document.getElementById('app');
 
@@ -59,7 +60,7 @@ async function start() {
 // Re-render on data changes, but never while the user is typing or dragging.
 let dirty = false;
 function scheduleRender() {
-  if (['read', 'tree'].includes(currentRoute().name)) return; // reader and tree manage themselves
+  if (['read', 'tree', 'quiz'].includes(currentRoute().name)) return; // these screens manage themselves
   const a = document.activeElement;
   if (a && a.closest?.('#view') && a.matches('input, textarea, select') || document.querySelector('.dragging')) {
     dirty = true; return;
@@ -85,6 +86,7 @@ function route(navigated) {
   if (navigated) document.body.classList.remove('lb-open');
   if (lastName === 'read' && name !== 'read') leaveReader();
   if (lastName === 'tree' && name !== 'tree') leaveTree();
+  if (lastName === 'quiz' && name !== 'quiz') leaveQuiz();
   // Preserve scroll position on data-driven re-renders.
   const y = scrollY;
   const openDetails = [...view.querySelectorAll('details[open]')].map((d) => d.className);
@@ -97,6 +99,7 @@ function route(navigated) {
     case 'settings': renderSettings(view); break;
     case 'read': if (navigated || lastName !== 'read') renderReader(view, args[0], args[1] || 'basic'); break;
     case 'tree': if (navigated) renderTree(view, args[0], args[1] || null); break;
+    case 'quiz': if (navigated) renderQuiz(view, args[0]); break;
     default: location.hash = '#/today'; return;
   }
   if (!navigated) {
@@ -104,7 +107,7 @@ function route(navigated) {
     openDetails.forEach((c) => view.querySelector(`details.${c.split(' ').join('.')}`)?.setAttribute('open', ''));
   } else if (name !== 'read') scrollTo(0, 0);
   lastName = name;
-  const tab = { list: 'lists', item: 'lists', tree: 'lists', read: 'lists' }[name] || name;
+  const tab = { list: 'lists', item: 'lists', tree: 'lists', read: 'lists', quiz: 'lists' }[name] || name;
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
 }
 

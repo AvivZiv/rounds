@@ -7,10 +7,10 @@ import { SYSTEM, parseJSON } from './tree-prompt.mjs';
 // Sonnet 5.5: same node quality as Opus in testing at a third of the latency (7-9 s vs 25 s per call).
 const MODEL = process.env.ROUNDS_MODEL || 'claude-sonnet-5-5';
 
-export function askClaude(prompt, { model = MODEL, timeoutMs = 180_000 } = {}) {
+export function askClaude(prompt, { model = MODEL, timeoutMs = 180_000, system = SYSTEM } = {}) {
   return new Promise((resolve, reject) => {
     const args = ['-p', prompt, '--output-format', 'json', '--max-turns', '1', '--model', model,
-      '--system-prompt', SYSTEM, '--tools', '', '--no-session-persistence'];
+      '--system-prompt', system, '--tools', '', '--no-session-persistence'];
     // Strip the variables that mark a nested Claude Code session, so the CLI runs standalone.
     const env = { ...process.env };
     for (const k of Object.keys(env)) if (k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE_')) delete env[k];

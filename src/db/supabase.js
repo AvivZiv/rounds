@@ -205,6 +205,15 @@ export const supabase = {
     }
     return summarise(rows);
   },
+  // ---- quizzes: stored in the lessons table as depth 'quiz:<time>'; the laptop generator fills them in.
+  async createQuiz(itemId) {
+    return check(await sb.from('lessons').insert({ item_id: itemId, depth: `quiz:${Date.now()}`, content: { status: 'pending', created_at: now() } }).select().single());
+  },
+  async latestQuiz(itemId) {
+    return check(await sb.from('lessons').select('*').eq('item_id', itemId).like('depth', 'quiz:%').order('built_at', { ascending: false }).limit(1).maybeSingle());
+  },
+  async getQuiz(id) { return check(await sb.from('lessons').select('*').eq('id', id).maybeSingle()); },
+  async saveQuiz(id, content) { check(await sb.from('lessons').update({ content }).eq('id', id)); },
   async markVisited(nodeId, count) {
     await sb.from('tree_nodes').update({ visited_at: now(), visit_count: count }).eq('id', nodeId);
   },

@@ -554,3 +554,53 @@ input, select, textarea { border-radius: 12px; background: var(--card); }
 .node .chev { padding: 0; margin-right: -4px; }
 .node-more { padding: 0 8px 0 2px; }
 .node-main { padding-right: 2px; }
+
+/* ============================================================ QUIZ */
+.quiz { min-height: 100vh; }
+.quiz-body { max-width: 40em; margin: 0 auto; padding: 14px 18px 80px; }
+.q-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.q-start h1, .q-end h1 { font: 700 24px/1.2 var(--sans); margin: 10px 0 8px; }
+.q-end h1 { font-size: 40px; letter-spacing: -.03em; }
+.q-start .btn.big, .q-actions .btn { margin-top: 6px; }
+.q-last { font-size: 14px; color: var(--ink-2); }
+.q-progress { display: flex; justify-content: space-between; font: 500 13px var(--sans); color: var(--muted); margin: 4px 0 6px; }
+.quiz .pbar { margin: 0 0 14px; }
+.q-case { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; color: var(--ink); }
+.q-case summary { cursor: pointer; font: 600 14.5px var(--sans); list-style: none; display: flex; gap: 8px; align-items: center; }
+.q-case summary::-webkit-details-marker { display: none; }
+.q-case .pill { background: var(--card); color: var(--accent); font: 600 11.5px var(--sans); padding: 2px 8px; border-radius: 6px; }
+.q-case p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.q-case .q-new { color: var(--ink); background: var(--card); border-radius: 10px; padding: 8px 10px; }
+.q-case .q-old { font-size: 14px; }
+.q-h { font: 600 18px/1.4 var(--sans); color: var(--ink); text-transform: none; letter-spacing: 0; margin: 0 0 14px; }
+.q-opts { display: grid; gap: 8px; }
+.q-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 500 15px/1.35 var(--sans); color: var(--ink); cursor: pointer; }
+.q-opt:hover:not([disabled]) { border-color: var(--accent); }
+.q-letter { width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; font: 700 12.5px var(--sans); color: var(--muted); }
+.q-opt.right { border-color: #16a34a; background: color-mix(in srgb, #16a34a 10%, var(--card)); }
+.q-opt.right .q-letter { background: #16a34a; color: #fff; border-color: #16a34a; }
+.q-opt.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, var(--card)); }
+.q-opt.wrong .q-letter { background: var(--danger); color: #fff; border-color: var(--danger); }
+.q-opt.dim { opacity: .55; }
+.q-opt[disabled] { cursor: default; }
+.q-fb { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.q-fb p { margin: 0 0 8px; }
+.q-verdict { font-weight: 600; color: var(--ink); }
+.q-fb.ok .q-verdict { color: #15803d; }
+.q-fb.no .q-verdict { color: var(--danger); }
+.q-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.q-actions .btn .ico { width: 16px; height: 16px; }
+.q-actions.end { margin-top: 16px; }
+.q-sub { margin: 20px 0 8px; }
+.q-missed { display: grid; gap: 8px; }
+.q-miss { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.q-mq { margin: 0 0 4px; font: 500 14.5px/1.4 var(--sans); color: var(--ink); }
+.q-ma { margin: 0 0 8px; font-size: 14px; color: #15803d; font-weight: 600; }
+.q-sec-text { font-size: 16px; line-height: 1.55; color: var(--ink); }
+.q-kids { display: grid; gap: 8px; margin: 12px 0; }
+.q-kid { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.q-kid b { color: var(--ink); font-size: 14px; }
+.sheet .crumbs { margin: 6px 30px 0 0; }
+.read-row { flex-wrap: wrap; }
+.read-row .read-btn:not(.grow) { flex: 1 1 140px; }
+.q-card .pill { display: inline-block; font: 600 11.5px var(--sans); color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 6px; }

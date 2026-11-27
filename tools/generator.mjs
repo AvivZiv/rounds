@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { generate, levelLine } from './tree-gen.mjs';
+import { generateQuiz } from './quiz-gen.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(here, '..', '.env.local'));
@@ -51,6 +52,9 @@ async function step() {
   // 1. explicit requests first (someone is waiting on the phone)
   const [req] = check(await sb.from('tree_requests').select('*').eq('status', 'pending').order('created_at').limit(1));
   if (req) { await handle(req); return true; }
+  // 1b. quizzes someone asked for (stored as lessons rows with depth 'quiz:<time>')
+  const [quiz] = check(await sb.from('lessons').select('id,item_id,content').like('depth', 'quiz:%').eq('content->>status', 'pending').order('built_at').limit(1));
+  if (quiz) { await buildQuiz(quiz); return true; }
   // 2. then background work: items without a root, and shallow nodes under PREBUILD_DEPTH
   const items = check(await sb.from('items').select('id,title,note,status').eq('status', 'open'));
   const roots = check(await sb.from('tree_nodes').select('item_id').is('parent_id', null));
@@ -83,6 +87,23 @@ async function handle(req) {
     log('request failed:', e.message);
     check(await sb.from('tree_requests').update({ status: 'error', error: e.message.slice(0, 500), done_at: new Date().toISOString() }).eq('id', req.id));
     if (req.node_id) await sb.from('tree_nodes').update({ children: 'none' }).eq('id', req.node_id);
+  }
+}
+
+async function buildQuiz(row) {
+  // Claim it: only one generator may work on a quiz.
+  const got = check(await sb.from('lessons').update({ content: { ...row.content, status: 'running', started_at: new Date().toISOString() } })
+    .eq('id', row.id).eq('content->>status', 'pending').select('id'));
+  if (!got.length) return;
+  try {
+    const item = check(await sb.from('items').select('id,title,note').eq('id', row.item_id).single());
+    log(`quiz: ${item.title}`);
+    const nodes = check(await sb.from('tree_nodes').select('id,parent_id,label,text,depth,ord,visited_at').eq('item_id', item.id).limit(1000));
+    const q = await generateQuiz({ topic: item.title, note: item.note, level: levelLine(settings) }, nodes);
+    check(await sb.from('lessons').update({ content: { ...row.content, status: 'ready', ...q, ready_at: new Date().toISOString(), progress: { i: 0, answers: [] } } }).eq('id', row.id));
+  } catch (e) {
+    log('quiz failed:', e.message);
+    check(await sb.from('lessons').update({ content: { ...row.content, status: 'error', error: e.message.slice(0, 300) } }).eq('id', row.id));
   }
 }
 
