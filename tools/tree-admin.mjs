@@ -49,6 +49,17 @@ if (cmd === 'show') {
   console.log(`(${mine.length} nodes)`);
 }
 
+if (cmd === 'show-quiz') {
+  // node tools/tree-admin.mjs show-quiz "part of the title" — prints that topic's latest quiz
+  const q = (process.argv[3] || '').toLowerCase();
+  const it = items.find((i) => q && i.title.toLowerCase().includes(q));
+  const row = it && check(await sb.from('lessons').select('content').eq('item_id', it.id).like('depth', 'quiz:%').order('built_at', { ascending: false }).limit(1).maybeSingle());
+  if (!row) { console.error('no quiz'); process.exit(1); }
+  const c = row.content;
+  if (c.case) console.log(`CASE: ${c.case.age}-year-old ${c.case.sex}: ${c.case.complaint}`);
+  (c.questions || []).forEach((x, i) => { console.log(`${i + 1}. ${x.reveal ? '[' + x.reveal + '] ' : ''}${x.q}`); x.options.forEach((o, k) => console.log(`   ${k === x.answer ? '*' : ' '} ${o}`)); });
+}
+
 if (cmd === 'quiz') {
   // node tools/tree-admin.mjs quiz "part of the title" — queue a quiz and wait for the generator to write it
   const q = (process.argv[3] || '').toLowerCase();

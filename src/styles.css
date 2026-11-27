@@ -604,3 +604,5 @@ input, select, textarea { border-radius: 12px; background: var(--card); }
 .read-row { flex-wrap: wrap; }
 .read-row .read-btn:not(.grow) { flex: 1 1 140px; }
 .q-card .pill { display: inline-block; font: 600 11.5px var(--sans); color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 6px; }
+.read-row .read-btn.grow { flex: 1 1 100%; }
+.read-row .read-btn:not(.grow) { flex: 1 1 40%; }
