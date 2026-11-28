@@ -186,6 +186,16 @@ export const supabase = {
     const t = setInterval(onChange, 8000);
     return () => { clearInterval(t); sb.removeChannel(ch); };
   },
+  /** Saves the question as a new card under parentId right away; the generator writes the answer into it. */
+  async askQuestion(itemId, parent, question) {
+    const sibs = check(await sb.from('tree_nodes').select('ord').eq('parent_id', parent.id));
+    const node = check(await sb.from('tree_nodes').insert({
+      item_id: itemId, parent_id: parent.id, depth: parent.depth + 1, ord: Math.max(-1, ...sibs.map((x) => x.ord)) + 1,
+      label: 'Your question', text: question, expandable: true, children: 'pending', topic_type: 'ask',
+    }).select().single());
+    check(await sb.from('tree_requests').insert({ item_id: itemId, node_id: node.id }));
+    return node;
+  },
   async pendingRequest(itemId, nodeId = null) {
     let q = sb.from('tree_requests').select('*').eq('item_id', itemId).order('created_at', { ascending: false }).limit(1);
     q = nodeId ? q.eq('node_id', nodeId) : q.is('node_id', null);

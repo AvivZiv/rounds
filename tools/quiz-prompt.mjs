@@ -27,10 +27,11 @@ Write a quiz of 8-10 multiple-choice questions.
 - Each question has exactly 4 options and exactly one correct option ("answer" is its index, 0-3).
 - "node" is the id of the note that contains the answer. "evidence" is a phrase of 3-12 words copied EXACTLY, character for character, from that note's text, which shows the answer.
 - "why" explains the answer in one sentence.
+- "wrong" has one entry per option, in the same order: "" for the correct option, and for each wrong option one short sentence (max 20 words) on why it is wrong FOR THIS PATIENT at this step, e.g. "CT is quicker but misses the small-vessel change MRI shows." Base it on the notes where you can; never state something false.
 
 Schema:
 {"case":{"age":number,"sex":"male|female","complaint":"..."}|null,
- "questions":[{"reveal":"...or empty","q":"...","options":["...","...","...","..."],"answer":0,"node":"n1","evidence":"...","why":"..."}]}`;
+ "questions":[{"reveal":"...or empty","q":"...","options":["...","...","...","..."],"answer":0,"node":"n1","evidence":"...","why":"...","wrong":["","...","...","..."]}]}`;
 }
 
 /** Pull the first JSON object out of a model reply (tolerates code fences / stray text). */
@@ -94,6 +95,7 @@ export function validateQuiz(data, nodes, rand = Math.random) {
       node: node.id,
       evidence: String(q.evidence).trim(),
       why: String(q.why || '').trim(),
+      wrong: Array.isArray(q.wrong) && q.wrong.length === 4 ? order.map((k) => (k === answer ? '' : String(q.wrong[k] || '').trim())) : null,
     });
   }
   if (questions.length < 4) throw new Error(`only ${questions.length} questions could be checked against your notes`);

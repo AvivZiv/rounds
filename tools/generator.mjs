@@ -127,6 +127,7 @@ async function claim(nodeId) {
 async function childrenExist(nodeId) { return (check(await sb.from('tree_nodes').select('id').eq('parent_id', nodeId).limit(1))).length > 0; }
 
 async function expand(item, node) {
+  if (node.topic_type === 'ask') return answer(item, node);
   log(`expand: ${item.title} > ${node.label}`);
   check(await sb.from('tree_nodes').update({ children: 'pending' }).eq('id', node.id));
   const all = check(await sb.from('tree_nodes').select('id,parent_id,label,text,depth').eq('item_id', item.id));
@@ -137,6 +138,24 @@ async function expand(item, node) {
   const g = await generate({ topic: item.title, note: item.note, level: levelLine(settings) }, { node: { label: node.label, text: node.text, depth: node.depth }, ancestors, siblings });
   check(await sb.from('tree_nodes').insert(g.nodes.map((n) => ({ item_id: item.id, parent_id: node.id, depth: node.depth + 1, ...n, children: 'none', model: g.model }))));
   check(await sb.from('tree_nodes').update({ children: 'ready' }).eq('id', node.id));
+}
+
+/**
+ * A question asked from the phone: the card was saved with the question as its text and
+ * topic_type 'ask'. Writes the answer into that card and its detail cards below it.
+ */
+async function answer(item, node) {
+  log(`ask: ${item.title} > ${node.text.slice(0, 60)}`);
+  const all = check(await sb.from('tree_nodes').select('id,parent_id,label,text,depth').eq('item_id', item.id));
+  const byId = new Map(all.map((n) => [n.id, n]));
+  const parent = byId.get(node.parent_id);
+  const ancestors = [];
+  for (let p = byId.get(parent.parent_id); p; p = byId.get(p.parent_id)) ancestors.unshift({ label: p.label, text: p.text });
+  const siblings = all.filter((n) => n.parent_id === parent.id && n.id !== node.id).map((n) => ({ label: n.label }));
+  const g = await generate({ topic: item.title, note: item.note, level: levelLine(settings) },
+    { node: { label: parent.label, text: parent.text, depth: parent.depth }, ancestors, siblings, question: node.text });
+  check(await sb.from('tree_nodes').insert(g.nodes.map((n) => ({ item_id: item.id, parent_id: node.id, depth: node.depth + 1, ...n, children: 'none', model: g.model }))));
+  check(await sb.from('tree_nodes').update({ label: g.answer.label, text: g.answer.text, topic_type: 'asked', children: 'ready', model: g.model }).eq('id', node.id));
 }
 
 function loadEnv(file) {

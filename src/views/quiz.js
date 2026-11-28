@@ -114,12 +114,23 @@ function questionScreen(body, c, p) {
       ${ans ? `<div class="q-fb ${ans.correct ? 'ok' : 'no'}">
         <p class="q-verdict">${ans.correct ? '✓ Correct' : `✗ Not quite — the answer is <b>${esc(q.options[q.answer])}</b>`}</p>
         ${q.why ? `<p>${esc(q.why)}</p>` : ''}
+        ${whyNotHTML(q, ans)}
         <div class="q-actions">
           ${node ? `<button class="btn ${ans.correct ? 'ghost' : 'primary'}" data-read="${p.i}">${icon('book')} Read: ${esc(node.label)}</button>` : ''}
           <button class="btn ${ans.correct || !node ? 'primary' : 'ghost'}" data-act="next">${p.i + 1 < n ? 'Next question' : 'See results'} ${icon('chev')}</button>
         </div></div>` : ''}
     </div>`;
   if (ans) $('.q-fb', body)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/** One line per wrong option: why it is wrong here. The one you picked comes first. */
+function whyNotHTML(q, ans) {
+  if (!q.wrong) return '';
+  const rows = q.options.map((o, k) => ({ o, k, why: q.wrong[k] })).filter((r) => r.k !== q.answer && r.why);
+  if (!rows.length) return '';
+  rows.sort((a, b) => (b.k === ans.chosen) - (a.k === ans.chosen));
+  return `<p class="q-whyhead">Why not the others</p><ul class="q-whynot">${rows.map((r) =>
+    `<li class="${r.k === ans.chosen ? 'picked' : ''}"><b>${esc(r.o)}</b>: ${esc(r.why)}</li>`).join('')}</ul>`;
 }
 
 function endScreen(body, c) {

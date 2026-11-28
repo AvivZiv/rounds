@@ -89,7 +89,7 @@ function draw() {
       ? `<span class="crumb on">${esc(c.label)}</span>`
       : `<a class="crumb" href="#/tree/${s.itemId}/${c.id}">${esc(c.label)}</a><span class="sep">›</span>`).join('')}</nav>` : ''}
     <header class="focus ${markOf(focus.id) || ''}">
-      <span class="pill">${esc(focus.depth === 0 ? (focus.topic_type || 'topic') : `Level ${focus.depth}`)}</span>
+      <span class="pill">${esc(focus.depth === 0 ? (focus.topic_type || 'topic') : focus.topic_type === 'asked' || focus.topic_type === 'ask' ? 'You asked' : `Level ${focus.depth}`)}</span>
       <h1>${esc(focus.label)}</h1>
       <p class="focus-text">${esc(focus.text)}</p>
       ${children.length ? `<div class="pbar"><span style="width:${Math.round(100 * children.filter((c) => c.visited_at).length / children.length)}%"></span></div>
@@ -105,14 +105,14 @@ function draw() {
         <span class="num" aria-hidden="true">${c.visited_at ? '✓' : i + 1}</span>
         <a class="node-main" href="#/tree/${s.itemId}/${c.id}">
           <span class="node-label">${esc(c.label)}</span>
-          <span class="node-text">${esc(c.text)}</span>
-          <span class="node-meta">${c.children === 'ready' ? `${kids(c.id)} below` : c.children === 'pending' ? 'building…' : c.expandable ? 'go deeper' : ''}</span>
+          <span class="node-text">${c.topic_type === 'ask' ? `“${esc(c.text)}”` : esc(c.text)}</span>
+          <span class="node-meta">${c.topic_type === 'ask' || c.topic_type === 'asked' ? '<span class="asked">You asked</span> ' : ''}${c.topic_type === 'ask' && c.children !== 'ready' ? 'answering…' : c.children === 'ready' ? `${kids(c.id)} below` : c.children === 'pending' ? 'building…' : c.expandable ? 'go deeper' : ''}</span>
         </a>
         ${c.expandable ? `<span class="chev" aria-hidden="true">${icon('chev')}</span>` : ''}
         <button class="node-more" data-menu="${c.id}" aria-label="More">${icon('more')}</button>
-      </li>`).join('')}</ol>`
+      </li>`).join('')}</ol>${askCardHTML(focus)}`
       : focus.children === 'pending' || (focus.children === 'none' && focus.expandable) ? waitingHTML(focus.depth === 0 ? 'Building the overview…' : `Going deeper into ${focus.label}…`)
-      : `<p class="leaf-end">Nothing further below this.</p>`}
+      : `<p class="leaf-end">Nothing further below this.</p>${askCardHTML(focus)}`}
   `;
   // Long waits on the phone mean the laptop generator is off.
   if (s.waitingSince && Date.now() - s.waitingSince > 20000 && db.mode !== 'local') {
@@ -120,6 +120,8 @@ function draw() {
   }
   if (s.waitingSince) { clearTimeout(s.timer); s.timer = setTimeout(draw, 21000); }
 }
+
+const askCardHTML = (focus) => `<button class="ask-card" data-act="ask">${icon('plus')}<span><b>Something missing?</b> Ask about ${esc(focus.label)}</span></button>`;
 
 const waitingHTML = (msg) => `<div class="reader-loading"><div class="spinner"></div><p class="step">${esc(msg)}</p></div>`;
 
@@ -137,6 +139,8 @@ function bind(root) {
     if (books) return openBooks(books.dataset.books);
     const menu = e.target.closest('[data-menu]');
     if (menu) return openNodeMenu(menu.dataset.menu);
+    if (e.target.closest('[data-act=ask]')) return openAsk();
+    if (e.target.closest('[data-act=ask-send]')) return sendAsk();
     if (e.target.closest('.sheet-close') || e.target.classList.contains('sheet')) return closeSheet();
     if (e.target.closest('.sheet a[href^="#/"]')) closeSheet(); // a link inside a panel: close it, then navigate
   });
@@ -147,6 +151,33 @@ async function toggleMark(nodeId) {
   await db.setMark(nodeId, cur ? null : 'highlight');
   state.marks = await db.listMarks(state.itemId);
   draw(); closeSheet();
+}
+
+// ---------------------------------------------------------------- asking a question
+function openAsk() {
+  const focus = state.nodes.find((n) => n.id === state.focusId);
+  sheet(`<h3>Ask about ${esc(focus.label)}</h3>
+    <p class="muted small">The answer is added here as a new card, with detail below it, so it stays in this topic, its map and its quizzes.</p>
+    <textarea class="ask-input" rows="3" placeholder="e.g. How do I perform the HINTS exam?"></textarea>
+    <div class="sheet-actions"><button class="btn primary" data-act="ask-send">Ask</button></div>`);
+  setTimeout(() => $('.ask-input', state.root)?.focus(), 50);
+}
+
+async function sendAsk() {
+  const s = state;
+  const box = $('.ask-input', s.root);
+  const question = box?.value.trim();
+  if (!question) return box?.focus();
+  const focus = s.nodes.find((n) => n.id === s.focusId);
+  $('[data-act=ask-send]', s.root).disabled = true;
+  try {
+    const node = await db.askQuestion(s.itemId, focus, question.slice(0, 300));
+    closeSheet();
+    if (state !== s) return;
+    s.nodes.push(node); draw();
+    $(`.node[data-id="${node.id}"]`, s.root)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (node.done) node.done.then(() => state === s && refresh()); // local mode: no realtime, refresh when answered
+  } catch (e) { toast('Could not send your question: ' + e.message); $('[data-act=ask-send]', s.root).disabled = false; }
 }
 
 function openNodeMenu(nodeId) {

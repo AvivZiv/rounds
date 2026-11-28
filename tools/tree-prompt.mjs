@@ -71,3 +71,28 @@ export function validateNodes(nodes) {
     return { label, text: two.split(/\s+/).slice(0, 45).join(' '), expandable: n.expandable !== false, ord: i };
   });
 }
+
+/**
+ * A question the student asked while reading a node. The answer becomes a new child node of
+ * that node (label + 1-2 sentence answer), with detail children below it.
+ */
+export function askPrompt({ topic, note, level, ancestors, node, siblings, question }) {
+  const path = ancestors.map((a) => `${a.label}: ${a.text}`).join('\n  > ');
+  return `Topic: ${topic}${note ? `\nContext from the student: ${note}` : ''}${level ? `\nStudent profile: ${level}` : ''}
+Path so far:
+  > ${path}
+The student is reading:
+  ${node.label}: ${node.text}
+Cards already under it: ${siblings.map((s) => s.label).join(', ') || 'none'}
+
+The student asks: "${question}"
+
+Answer it as a new card under "${node.label}":
+- "label": 1-4 words naming what the answer is about (e.g. "Performing HINTS"), not the question.
+- "text": the direct answer in one or two sentences, at most 35 words.
+- "nodes": 3-7 child cards that give the full answer, one level more detailed, in teaching order (e.g. for "how do I perform X": positioning, each step, what a positive result looks like). Do not repeat the cards already under "${node.label}"; refer to the topic only where it helps answer the question.
+If the question is unclear, answer the most likely clinical reading of it.
+
+Schema:
+{"label":"...","text":"...","nodes":[{"label":"...","text":"...","expandable":true|false}]}`;
+}

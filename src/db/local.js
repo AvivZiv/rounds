@@ -189,6 +189,12 @@ export const local = {
       const ancestors = [];
       for (let p_ = byId.get(node.parent_id); p_; p_ = byId.get(p_.parent_id)) ancestors.unshift({ label: p_.label, text: p_.text });
       ctx = { node: { label: node.label, text: node.text, depth: node.depth }, ancestors, siblings: all.filter((n) => n.parent_id === node.parent_id && n.id !== node.id).map((n) => ({ label: n.label })) };
+      if (node.topic_type === 'ask') { // a question: answer it under the card it was asked from
+        const parent = byId.get(node.parent_id);
+        ancestors.pop();
+        ctx = { node: { label: parent.label, text: parent.text, depth: parent.depth }, ancestors, question: node.text,
+          siblings: all.filter((n) => n.parent_id === parent.id && n.id !== node.id).map((n) => ({ label: n.label })) };
+      }
     } else if (all.some((n) => !n.parent_id)) return;
     try {
       const res = await fetch('/__tree', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: { topic: item.title, note: item.note, level }, ctx }) });
@@ -200,11 +206,19 @@ export const local = {
         await put('tree_nodes', rootRow); parentId = rootRow.id;
       }
       await putMany('tree_nodes', g.nodes.map((n) => withMeta({ item_id: itemId, parent_id: parentId, depth, ...n, children: 'none', model: g.model })));
-      if (node) await put('tree_nodes', { ...node, children: 'ready' });
+      if (node) await put('tree_nodes', { ...node, children: 'ready', ...(g.answer ? { ...g.answer, topic_type: 'asked', model: g.model } : {}) });
     } catch (e) {
       if (node) await put('tree_nodes', { ...node, children: 'none' });
       throw e;
     }
+  },
+  async askQuestion(itemId, parent, question) {
+    const sibs = (await this.listNodes(itemId)).filter((n) => n.parent_id === parent.id);
+    const node = withMeta({ item_id: itemId, parent_id: parent.id, depth: parent.depth + 1, ord: Math.max(-1, ...sibs.map((x) => x.ord)) + 1,
+      label: 'Your question', text: question, expandable: true, children: 'none', topic_type: 'ask' });
+    await put('tree_nodes', node);
+    const done = this.requestTree(itemId, node.id).catch(() => {}); // answered by the dev server
+    return { ...node, children: 'pending', done };
   },
   /** Local mode has no background generator: results arrive when requestTree resolves. */
   subscribeTree(itemId, onChange) { return () => {}; },

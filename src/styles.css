@@ -606,3 +606,19 @@ input, select, textarea { border-radius: 12px; background: var(--card); }
 .q-card .pill { display: inline-block; font: 600 11.5px var(--sans); color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 6px; }
 .read-row .read-btn.grow { flex: 1 1 100%; }
 .read-row .read-btn:not(.grow) { flex: 1 1 40%; }
+
+/* ---- Ask about this */
+.ask-card { display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 4px; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: 14px; background: transparent; color: var(--muted); font: 14px var(--sans); text-align: left; cursor: pointer; }
+.ask-card b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.ask-card svg { width: 18px; height: 18px; flex: none; color: var(--accent); }
+.ask-card:hover { border-color: var(--accent); }
+.asked { display: inline-block; padding: 1px 7px; margin-right: 4px; border-radius: 999px; background: var(--accent-soft, rgba(15,124,134,.12)); color: var(--accent); font-weight: 600; font-size: 11px; }
+.ask-input { width: 100%; box-sizing: border-box; margin: 10px 0 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--sans); resize: vertical; }
+.ask-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- Quiz: why the others are wrong */
+.q-whynot { margin: 4px 0 10px; padding: 0; list-style: none; }
+.q-whynot li { margin: 0 0 6px; padding-left: 12px; border-left: 2px solid var(--line); font-size: 14px; }
+.q-whynot li.picked { border-left-color: var(--danger); }
+.q-whynot li b { color: var(--ink); font-weight: 600; }
+.q-whyhead { margin: 10px 0 6px !important; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
