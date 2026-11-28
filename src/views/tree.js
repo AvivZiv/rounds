@@ -21,7 +21,7 @@ export async function renderTree(root, itemId, focusId = null) {
       <button class="btn small ghost" data-act="books" aria-label="Read in your books" title="In your books">${icon('book')}</button>
     </div><div class="tree-body"><div class="reader-loading"><div class="spinner"></div><p class="step">Loading…</p></div></div>
     <div class="sheet" hidden></div></div>`;
-  bind(root);
+  bind(root.firstElementChild); // the wrapper is new on every visit, so handlers never pile up on #view
   await refresh();
   state.unsub = db.subscribeTree(itemId, () => refresh());
 }

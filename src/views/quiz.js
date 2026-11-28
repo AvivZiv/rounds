@@ -20,7 +20,7 @@ export async function renderQuiz(root, itemId) {
     </div>
     <div class="quiz-body"><div class="reader-loading"><div class="spinner"></div></div></div>
     <div class="sheet" hidden></div></div>`;
-  bind(root);
+  bind(root.firstElementChild); // the wrapper is new on every visit, so handlers never pile up on #view
   const s = S;
   const [row, nodes] = await Promise.all([db.latestQuiz(itemId), db.listNodes(itemId)]);
   if (S !== s) return;
@@ -197,7 +197,10 @@ function bind(root) {
     if (e.target.closest('.sheet a[href^="#/"]')) return closeSection();
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'next') {
-      s.row.content.progress.i++;
+      const p = s.row.content.progress;
+      if (!p.answers[p.i]) return; // never skip a question you haven't answered (e.g. a double tap)
+      // Go to the next question you haven't answered, or to the results.
+      do p.i++; while (p.i < s.row.content.questions.length && p.answers[p.i]);
       save(); draw();
       scrollTo({ top: 0, behavior: 'smooth' });
     } else if (act === 'new') {
