@@ -1,6 +1,6 @@
 // One quiz: read set -> prompt -> Claude (your subscription, via claude -p) -> checked questions.
 import { askClaude } from './claude-cli.mjs';
-import { QUIZ_SYSTEM, quizPrompt, validateQuiz, readSet, parseJSON } from './quiz-prompt.mjs';
+import { QUIZ_SYSTEM, quizPrompt, validateQuiz, readSet, parseJSON, REVIEW_SYSTEM, reviewPrompt, applyReview } from './quiz-prompt.mjs';
 
 /**
  * @param {{topic:string, note?:string, level?:string}} item
@@ -14,7 +14,13 @@ export async function generateQuiz(item, allNodes) {
     try {
       const r = await askClaude(quizPrompt({ ...item, nodes }), { system: QUIZ_SYSTEM, timeoutMs: 240_000 });
       const data = r.data && r.data.questions ? r.data : parseJSON(r.data);
-      const quiz = validateQuiz(data, nodes);
+      let quiz = validateQuiz(data, nodes);
+      // Second look: rewrite any question whose case text or wording gives its answer away.
+      try {
+        const rv = await askClaude(reviewPrompt(quiz), { system: REVIEW_SYSTEM, timeoutMs: 120_000 });
+        const reviewed = applyReview(quiz, rv.data && rv.data.fixes ? rv.data : parseJSON(rv.data));
+        if (reviewed.questions.length >= 4) quiz = reviewed;
+      } catch { /* keep the checked quiz if the review fails */ }
       return { ...quiz, basedOn: nodes.length, visitedCount, fallback, model: r.model };
     } catch (e) { lastErr = e; }
   }

@@ -29,7 +29,7 @@ const all = await nodesOf(it.id);
 const t0 = Date.now();
 const quiz = await generateQuiz({ topic: it.title, note: it.note }, all);
 const byId = new Map(all.map((n) => [n.id, n]));
-console.log(`# ${it.title}  — ${quiz.questions.length} questions from ${quiz.basedOn} notes (${quiz.visitedCount} visited${quiz.fallback ? ', FALLBACK to first level' : ''}) in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`reviewed: ${quiz.reviewed ?? "-"} rewritten`); console.log(`# ${it.title}  — ${quiz.questions.length} questions from ${quiz.basedOn} notes (${quiz.visitedCount} visited${quiz.fallback ? ', FALLBACK to first level' : ''}) in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 if (quiz.case) console.log(`CASE: ${quiz.case.age}-year-old ${quiz.case.sex}: ${quiz.case.complaint}`);
 quiz.questions.forEach((x, i) => {
   console.log(`\n${i + 1}. ${x.reveal ? `[${x.reveal}] ` : ''}${x.q}`);

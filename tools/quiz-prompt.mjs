@@ -6,6 +6,10 @@ Every correct answer must be stated in the notes. Never test facts that are not 
 Prefer a patient case: invent a realistic patient (age, sex, complaint) and walk through the case step by step, in the order a clinician would think: what to ask, what to examine, what the findings mean, what to do. Each question moves the case forward.
 Questions are short and clinical, e.g. "What type of onset would make you think this patient's confusion is delirium?". Options are 2-8 words each.
 Wrong options must be plausible: take them from other parts of the same notes where possible (a sibling diagnosis, a neighbouring threshold, the other test), never jokes or obviously absurd choices. All four options must be the same kind of thing (four tests, four drugs, four diagnoses, four actions a clinician would genuinely consider here).
+NEVER GIVE AWAY THE ANSWER. The case text ("reveal") and the question must not contain the correct option, its key words or a paraphrase of it. The student must work the answer out from what they learned, not read it back.
+- Bad: reveal "His GP started temazepam", then "Which drug could be causing his confusion?" (only the answer is named). Fix: list several of his drugs in the reveal, so the options are all on the list, or ask what class of drug to look for before naming any.
+- Bad: reveal "The decline has been slow over two years and stable day to day", then "Which course fits dementia?" with answer "Insidious and stable". Fix: ask the question first ("What course would point to dementia rather than delirium?") and reveal the history in a later question.
+- Reveal raw findings (a number, an exam sign, a list), never the interpretation; the question asks for the interpretation.
 Output only JSON that matches the schema in the user message, nothing else.`;
 
 /**
@@ -17,7 +21,7 @@ export function quizPrompt({ topic, note, level, nodes }) {
 Study notes the student has read (id | where it sits | text):
 ${nodes.map((n) => `${n.sid} | ${n.path} | ${n.text}`).join('\n')}
 
-Write a quiz of 6-10 multiple-choice questions.
+Write a quiz of 8-10 multiple-choice questions.
 - If the topic is clinical, build ONE patient case: "case" gives age, sex and the presenting complaint in one or two sentences. Use "reveal" on a question to add new case information before it (an examination finding, a result, a change). If no case fits (e.g. a pure drug or concept topic), set "case" to null and write standalone clinical questions.
 - Cover as many DIFFERENT notes as the case allows; do not ask two questions about the same fact.
 - Each question has exactly 4 options and exactly one correct option ("answer" is its index, 0-3).
@@ -36,6 +40,21 @@ export function parseJSON(text) {
   const end = s.lastIndexOf('}');
   if (start < 0 || end < start) throw new Error('no JSON in reply');
   return JSON.parse(s.slice(start, end + 1));
+}
+
+const STOP = new Set('the and with from that this which what when where most first than then into over under after before about their there your have does would could should test tests sign signs only also more less very each other brain head blood serum level levels scan scans imaging patient patients disease cause causes drug drugs medication medications dose treatment therapy finding findings result results history examination exam clinical diagnosis'.split(' '));
+const words = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w)).map((w) => w.slice(0, 6));
+
+/**
+ * True when the case text or question shows the correct option but none of the wrong ones:
+ * e.g. "his GP gave temazepam" then "which drug…?" with temazepam as the answer.
+ */
+export function givesAway(q) {
+  const stem = new Set(words(`${q.reveal || ''} ${q.q}`));
+  const hit = (o) => { const w = words(o); return w.length ? w.filter((x) => stem.has(x)).length / w.length : 0; };
+  const right = hit(q.options[q.answer]);
+  const wrong = Math.max(...q.options.filter((_, k) => k !== q.answer).map(hit));
+  return right >= 0.5 && right > wrong;
 }
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[‐‑‒–—−]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
@@ -60,6 +79,7 @@ export function validateQuiz(data, nodes, rand = Math.random) {
     let node = bySid.get(String(q.node || '').trim());
     if (!node || !norm(node.text).includes(ev)) node = nodes.find((n) => norm(n.text).includes(ev));
     if (!node) continue;
+    if (givesAway({ reveal: q.reveal, q: q.q, options, answer })) continue;
     const key = norm(q.q);
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -107,4 +127,26 @@ export function readSet(all) {
     .slice(0, 120)
     .map((n, i) => ({ sid: `n${i + 1}`, id: n.id, path: pathOf(n), label: n.label, text: n.text }));
   return { nodes, fallback, visitedCount: visited.length };
+}
+
+export const REVIEW_SYSTEM = `You check a medical quiz for questions that give away their own answer. Output only JSON.`;
+
+/** Second pass: find questions whose case text or wording hints at the answer, and rewrite them. */
+export function reviewPrompt(quiz) {
+  return `For each question below, decide whether the case text ("reveal") or the question itself gives away the correct answer: names it, uses its key words, or paraphrases it, so a student could answer without knowing the topic. A question that names several candidates (e.g. a list of drugs that includes every option) is fine.
+For each one that gives it away, rewrite "reveal" and/or "q" so it no longer does. Keep the same clinical point and keep it consistent with the case; the options and the answer stay exactly as they are. Move a finding into a later question's reveal, ask before revealing, or reveal raw data instead of its interpretation.
+
+${quiz.questions.map((q, i) => `#${i} reveal: ${q.reveal || '(none)'}\n   q: ${q.q}\n   options: ${q.options.map((o, k) => (k === q.answer ? '[correct] ' : '') + o).join(' | ')}`).join('\n')}
+
+Reply: {"fixes":[{"i":0,"reveal":"...","q":"..."}]} — only the questions that needed fixing; {"fixes":[]} if none.`;
+}
+
+/** Applies the review's rewrites; drops a question if the rewrite still gives it away. */
+export function applyReview(quiz, data) {
+  const fixes = new Map((Array.isArray(data?.fixes) ? data.fixes : []).map((f) => [Number(f.i), f]));
+  const questions = quiz.questions.map((q, i) => {
+    const f = fixes.get(i);
+    return f && String(f.q || '').trim() ? { ...q, reveal: String(f.reveal || '').trim(), q: String(f.q).trim() } : q;
+  }).filter((q) => !givesAway(q));
+  return { ...quiz, questions, reviewed: fixes.size };
 }
